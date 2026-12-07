@@ -11,4 +11,9 @@ class UserModel extends Model
     protected $returnType    = 'array';
     protected $allowedFields = ['nom', 'email', 'password_hash'];
     protected $useTimestamps = true;
+
+    public function findByEmail(string $email): ?array
+    {
+        return $this->where('email', mb_strtolower(trim($email)))->first();
+    }
 }
