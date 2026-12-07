@@ -1,0 +1,1 @@
+-- Application schema is managed by CodeIgniter migrations.
