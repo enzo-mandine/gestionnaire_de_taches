@@ -18,6 +18,7 @@ class Auth extends BaseController
     public function attemptLogin()
     {
         $email = mb_strtolower(trim((string) $this->request->getPost('email')));
+        $password = (string) $this->request->getPost('password');
         // 1. Validation du format
         $rules = [
             'email' => ['label' => 'Email', 'rules' => 'required|valid_email'],
@@ -25,7 +26,7 @@ class Auth extends BaseController
         ];
 
 
-        if (! $this->validate($rules)) {
+        if (! $this->validateData(['email' => $email, 'password' => $password], $rules)) {
             return redirect()->to('login')
                 ->with('errors', $this->validator->getErrors())
                 ->with('login_email', $email);
@@ -45,7 +46,7 @@ class Auth extends BaseController
         // 3. Vérification des identifiants
         $user = model(UserModel::class)->findByEmail($email);
 
-        if ($user === null || !password_verify((string) $this->request->getPost('password'), $user['password_hash'])) {
+        if ($user === null || ! password_verify($password, $user['password_hash'])) {
             return redirect()->to('login')
                 ->with('error', 'Email ou mot de passe incorrect.')
                 ->with('login_email', $email);
@@ -86,6 +87,8 @@ class Auth extends BaseController
     {
         $nom = trim((string) $this->request->getPost('nom'));
         $email = mb_strtolower(trim((string) $this->request->getPost('email')));
+        $password = (string) $this->request->getPost('password');
+        $passwordConfirmation = (string) $this->request->getPost('password_confirmation');
         // 1. Validation du format
         $rules = [
             'nom' => ['label' => 'Nom', 'rules' => 'required|min_length[2]|max_length[50]'],
@@ -94,7 +97,12 @@ class Auth extends BaseController
             'password_confirmation' => ['label' => 'Confirmation du mot de passe', 'rules' => 'required|matches[password]'],
         ];
 
-        if (! $this->validate($rules)) {
+        if (! $this->validateData([
+            'nom'                   => $nom,
+            'email'                 => $email,
+            'password'              => $password,
+            'password_confirmation' => $passwordConfirmation,
+        ], $rules)) {
             return redirect()->to('signup')
                 ->with('errors', $this->validator->getErrors())
                 ->with('signup_nom', $nom)
@@ -106,7 +114,7 @@ class Auth extends BaseController
         $userId = $userModel->insert([
             'nom' => $nom,
             'email' => $email,
-            'password_hash' => password_hash((string) $this->request->getPost('password'), PASSWORD_DEFAULT),
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         ]);
 
         if ($userId === false) {
