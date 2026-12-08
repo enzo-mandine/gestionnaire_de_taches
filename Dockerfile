@@ -1,6 +1,6 @@
 FROM php:8.4-apache
 
-ARG HOST_GID=1000
+ARG HOST_GID
 
 RUN groupadd --gid "${HOST_GID}" hostwritable \
     && usermod --append --groups hostwritable www-data

@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        HOST_GID: "${HOST_GID:-1000}"
+        HOST_GID: "${HOST_GID:?Set HOST_GID to your host group ID}"
     environment:
       DB_HOST: db
       DB_DATABASE: gestionnaire_de_taches
