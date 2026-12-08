@@ -26,6 +26,20 @@ class CreateTaskTable extends Migration
                 'constraint' => ['pending', 'in_progress', 'completed'],
                 'default' => 'pending'
             ],
+            'priority'    => [
+                'type'       => 'VARCHAR',
+                'constraint' => 20,
+                'null'       => true,
+            ],
+            'due_date'    => [
+                'type' => 'DATE',
+                'null' => true,
+            ],
+            'user_id'     => [
+                'type'     => 'INT',
+                'unsigned' => true,
+                'null'     => true,
+            ],
             'created_at'  => [
                 'type' => 'DATETIME',
                 'null' => true
@@ -37,6 +51,13 @@ class CreateTaskTable extends Migration
         ]);
 
         $this->forge->addKey('id', true);
+        $this->forge->addForeignKey(
+            'user_id',
+            'users',
+            'id',
+            '',
+            'SET NULL',
+        );
         $this->forge->createTable('tasks');
     }
 
