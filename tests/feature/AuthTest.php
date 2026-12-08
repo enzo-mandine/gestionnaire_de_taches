@@ -4,6 +4,7 @@ use App\Models\UserModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
 
 /**
  * @internal
@@ -19,7 +20,7 @@ final class AuthTest extends CIUnitTestCase
 
     public function testSignupCreatesUserWithHashedPasswordAndSession(): void
     {
-        $response = $this->post('signup', [
+        $response = $this->postWithCsrf('signup', [
             'nom'                    => 'Alice Example',
             'email'                  => 'ALICE@example.com',
             'password'               => 'StrongPassword123',
@@ -36,11 +37,15 @@ final class AuthTest extends CIUnitTestCase
         $this->assertNotSame('StrongPassword123', $user['password_hash']);
         $this->assertTrue(password_verify('StrongPassword123', $user['password_hash']));
         $this->assertSame((int) $user['id'], (int) $_SESSION['user']['id']);
+
+        $this->withSession($_SESSION)
+            ->get('/')
+            ->assertSee('Bienvenue Alice Example ! Votre compte a été créé avec succès.');
     }
 
     public function testSignupValidationRejectsMismatchedPasswords(): void
     {
-        $response = $this->post('signup', [
+        $response = $this->postWithCsrf('signup', [
             'nom'                    => 'Alice Example',
             'email'                  => 'alice-invalid@example.com',
             'password'               => 'StrongPassword123',
@@ -50,13 +55,17 @@ final class AuthTest extends CIUnitTestCase
         $response->assertRedirectTo('signup');
         $response->assertSessionHas('errors');
         $this->assertNull((new UserModel())->findByEmail('alice-invalid@example.com'));
+
+        $page = $this->withSession($_SESSION)->get('signup');
+        $page->assertSee('Le formulaire contient des erreurs');
+        $page->assertSee('Confirmation du mot de passe');
     }
 
     public function testLoginAuthenticatesUserAndNormalizesEmail(): void
     {
         $this->createUser('login@example.com', 'StrongPassword123');
 
-        $response = $this->post('login', [
+        $response = $this->postWithCsrf('login', [
             'email'    => ' LOGIN@EXAMPLE.COM ',
             'password' => 'StrongPassword123',
         ]);
@@ -70,7 +79,7 @@ final class AuthTest extends CIUnitTestCase
     {
         $this->createUser('wrong-password@example.com', 'StrongPassword123');
 
-        $response = $this->post('login', [
+        $response = $this->postWithCsrf('login', [
             'email'    => 'wrong-password@example.com',
             'password' => 'NotThePassword123',
         ]);
@@ -90,7 +99,7 @@ final class AuthTest extends CIUnitTestCase
             ],
         ]);
 
-        $response = $this->post('logout');
+        $response = $this->postWithCsrf('logout', []);
 
         $response->assertRedirectTo('login');
         $response->assertSessionMissing('user');
@@ -115,7 +124,7 @@ final class AuthTest extends CIUnitTestCase
         $response = null;
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $response = $this->post('login', [
+            $response = $this->postWithCsrf('login', [
                 'email'    => 'throttled@example.com',
                 'password' => 'WrongPassword123',
             ]);
@@ -123,7 +132,7 @@ final class AuthTest extends CIUnitTestCase
 
         $response->assertSessionHas('error', 'Email ou mot de passe incorrect.');
 
-        $response = $this->post('login', [
+        $response = $this->postWithCsrf('login', [
             'email'    => 'throttled@example.com',
             'password' => 'WrongPassword123',
         ]);
@@ -139,5 +148,12 @@ final class AuthTest extends CIUnitTestCase
             'email'         => $email,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
         ]);
+    }
+
+    private function postWithCsrf(string $path, array $data): TestResponse
+    {
+        $data[csrf_token()] = csrf_hash();
+
+        return $this->post($path, $data);
     }
 }

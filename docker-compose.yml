@@ -4,6 +4,11 @@ services:
       context: .
       args:
         HOST_GID: "${HOST_GID:-1000}"
+    environment:
+      DB_HOST: db
+      DB_DATABASE: gestionnaire_de_taches
+      DB_USERNAME: admin
+      DB_PASSWORD: admin
     ports:
       - "8080:80"
     volumes:

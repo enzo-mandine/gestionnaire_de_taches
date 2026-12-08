@@ -12,3 +12,7 @@ $routes->get('signup', 'Auth::signup');
 $routes->post('signup', 'Auth::attemptSignup', ['filter' => 'throttle:10,60']);
 
 $routes->post('logout', 'Auth::logout');
+
+$routes->group('', ['filter' => 'auth'], static function ($routes) {
+    $routes->get('tasks', 'Tasks::taskBoard');
+});

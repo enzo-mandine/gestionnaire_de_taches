@@ -194,6 +194,11 @@ class Database extends Config
     {
         parent::__construct();
 
+        $this->default['hostname'] = env('DB_HOST', env('database.default.hostname', $this->default['hostname']));
+        $this->default['username'] = env('DB_USERNAME', env('database.default.username', $this->default['username']));
+        $this->default['password'] = env('DB_PASSWORD', env('database.default.password', $this->default['password']));
+        $this->default['database'] = env('DB_DATABASE', env('database.default.database', $this->default['database']));
+
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.

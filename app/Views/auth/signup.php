@@ -19,6 +19,7 @@
             <?php endif ?>
 
             <form action="/signup" method="post" class="vstack gap-3">
+                <?php csrf_field() ?>
                 <div>
                     <label class="form-label fw-semibold" for="nom">Nom</label>
                     <input
@@ -28,8 +29,7 @@
                         class="form-control"
                         value="<?= esc($nom ?? '') ?>"
                         autocomplete="name"
-                        required
-                    >
+                        required>
                     <?php if (! empty($errors['nom'])): ?>
                         <div class="invalid-feedback d-block" id="nom-error" role="alert"><?= esc($errors['nom']) ?></div>
                     <?php endif ?>
@@ -45,8 +45,7 @@
                         value="<?= esc($email ?? '') ?>"
                         autocomplete="email"
                         inputmode="email"
-                        required
-                    >
+                        required>
                     <?php if (! empty($errors['email'])): ?>
                         <div class="invalid-feedback d-block" id="email-error" role="alert"><?= esc($errors['email']) ?></div>
                     <?php endif ?>
@@ -61,8 +60,7 @@
                         class="form-control"
                         autocomplete="new-password"
                         minlength="8"
-                        required
-                    >
+                        required>
                     <?php if (! empty($errors['password'])): ?>
                         <div class="invalid-feedback d-block" id="password-error" role="alert"><?= esc($errors['password']) ?></div>
                     <?php endif ?>
@@ -77,8 +75,7 @@
                         class="form-control"
                         autocomplete="new-password"
                         minlength="8"
-                        required
-                    >
+                        required>
                     <?php if (! empty($errors['password_confirmation'])): ?>
                         <div class="invalid-feedback d-block" id="password-confirmation-error" role="alert"><?= esc($errors['password_confirmation']) ?></div>
                     <?php endif ?>

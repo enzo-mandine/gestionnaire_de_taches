@@ -1,0 +1,36 @@
+body {
+    background-color: #edf3ef;
+    background-image:
+        linear-gradient(135deg, rgba(33, 91, 75, 0.06) 1px, transparent 1px),
+        linear-gradient(45deg, rgba(33, 91, 75, 0.04) 1px, transparent 1px);
+    background-size: 34px 34px;
+}
+
+.auth-panel {
+    max-width: 440px;
+}
+
+.auth-panel-wide {
+    max-width: 480px;
+}
+
+.brand-mark {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 7px;
+    background: #215b4b;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.task-check {
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: 0 0 1.5rem;
+    padding: 0;
+    line-height: 1;
+}

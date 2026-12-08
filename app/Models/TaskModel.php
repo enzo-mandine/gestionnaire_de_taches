@@ -15,6 +15,7 @@ class TaskModel extends Model
         'priority',
         'due_date',
         'user_id',
+        'description',
     ];
 
     protected $useTimestamps = true;
