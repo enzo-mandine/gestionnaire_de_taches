@@ -28,8 +28,8 @@ class Auth extends BaseController
 
         if (! $this->validateData(['email' => $email, 'password' => $password], $rules)) {
             return redirect()->to('login')
-                ->with('errors', $this->validator->getErrors())
-                ->with('login_email', $email);
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
 
         // 2. Limite par compte visé (la limite par IP est gérée par le filtre)
@@ -39,8 +39,8 @@ class Auth extends BaseController
             $attente = max(1, $throttler->getTokenTime());
 
             return redirect()->to('login')
-                ->with('error', "Trop de tentatives pour ce compte. Réessayez dans {$attente} seconde(s).")
-                ->with('login_email', $email);
+                ->withInput()
+                ->with('error', "Trop de tentatives pour ce compte. Réessayez dans {$attente} seconde(s).");
         }
 
         // 3. Vérification des identifiants
@@ -48,8 +48,8 @@ class Auth extends BaseController
 
         if ($user === null || ! password_verify($password, $user['password_hash'])) {
             return redirect()->to('login')
-                ->with('error', 'Email ou mot de passe incorrect.')
-                ->with('login_email', $email);
+                ->withInput()
+                ->with('error', 'Email ou mot de passe incorrect.');
         }
 
         session()->regenerate();
@@ -104,9 +104,8 @@ class Auth extends BaseController
             'password_confirmation' => $passwordConfirmation,
         ], $rules)) {
             return redirect()->to('signup')
-                ->with('errors', $this->validator->getErrors())
-                ->with('signup_nom', $nom)
-                ->with('signup_email', $email);
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
 
         // 2. Création du compte
@@ -119,9 +118,8 @@ class Auth extends BaseController
 
         if ($userId === false) {
             return redirect()->to('signup')
-                ->with('error', "Une erreur est survenue lors de la création du compte.")
-                ->with('signup_nom', $nom)
-                ->with('signup_email', $email);
+                ->withInput()
+                ->with('error', "Une erreur est survenue lors de la création du compte.");
         }
 
         // 3. Connexion automatique après inscription

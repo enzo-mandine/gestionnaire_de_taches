@@ -27,7 +27,7 @@
                         name="email"
                         type="email"
                         class="form-control"
-                        value="<?= esc($email ?? '') ?>"
+                        value="<?= old('email', '') ?>"
                         autocomplete="username"
                         inputmode="email"
                         required

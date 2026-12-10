@@ -27,7 +27,7 @@
                         name="nom"
                         type="text"
                         class="form-control"
-                        value="<?= esc($nom ?? '') ?>"
+                        value="<?= old('nom', '') ?>"
                         autocomplete="name"
                         required>
                     <?php if (! empty($errors['nom'])): ?>
@@ -42,7 +42,7 @@
                         name="email"
                         type="email"
                         class="form-control"
-                        value="<?= esc($email ?? '') ?>"
+                        value="<?= old('email', '') ?>"
                         autocomplete="email"
                         inputmode="email"
                         required>

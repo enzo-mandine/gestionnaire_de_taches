@@ -61,6 +61,32 @@ final class AuthTest extends CIUnitTestCase
         $page->assertSee('Confirmation du mot de passe');
     }
 
+    public function testSignupRestoresPreviousInputAfterValidationFailure(): void
+    {
+        $name = 'Alice "A&B" Example';
+        $email = 'alice-old@example.com';
+
+        $response = $this->postWithCsrf('signup', [
+            'nom'                   => $name,
+            'email'                 => $email,
+            'password'              => 'StrongPassword123',
+            'password_confirmation' => 'DifferentPassword123',
+        ]);
+
+        $response->assertRedirectTo('signup');
+        $page = $this->withSession($_SESSION)->get('signup');
+        $page->assertOK();
+
+        $html = new DOMDocument();
+        $this->assertTrue(@$html->loadHTML($page->getBody()));
+        $inputs = new DOMXPath($html);
+
+        $this->assertSame($name, $inputs->query('//input[@name="nom"]')->item(0)->getAttribute('value'));
+        $this->assertSame($email, $inputs->query('//input[@name="email"]')->item(0)->getAttribute('value'));
+        $this->assertFalse($inputs->query('//input[@name="password"]')->item(0)->hasAttribute('value'));
+        $this->assertFalse($inputs->query('//input[@name="password_confirmation"]')->item(0)->hasAttribute('value'));
+    }
+
     public function testLoginAuthenticatesUserAndNormalizesEmail(): void
     {
         $this->createUser('login@example.com', 'StrongPassword123');
