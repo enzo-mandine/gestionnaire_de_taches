@@ -81,10 +81,21 @@ final class AuthTest extends CIUnitTestCase
         $this->assertTrue(@$html->loadHTML($page->getBody()));
         $inputs = new DOMXPath($html);
 
-        $this->assertSame($name, $inputs->query('//input[@name="nom"]')->item(0)->getAttribute('value'));
-        $this->assertSame($email, $inputs->query('//input[@name="email"]')->item(0)->getAttribute('value'));
-        $this->assertFalse($inputs->query('//input[@name="password"]')->item(0)->hasAttribute('value'));
-        $this->assertFalse($inputs->query('//input[@name="password_confirmation"]')->item(0)->hasAttribute('value'));
+        foreach (['nom' => $name, 'email' => $email] as $field => $value) {
+            $nodes = $inputs->query('//input[@name="' . $field . '"]');
+            $this->assertInstanceOf(DOMNodeList::class, $nodes);
+            $element = $nodes->item(0);
+            $this->assertInstanceOf(DOMElement::class, $element);
+            $this->assertSame($value, $element->getAttribute('value'));
+        }
+
+        foreach (['password', 'password_confirmation'] as $field) {
+            $nodes = $inputs->query('//input[@name="' . $field . '"]');
+            $this->assertInstanceOf(DOMNodeList::class, $nodes);
+            $element = $nodes->item(0);
+            $this->assertInstanceOf(DOMElement::class, $element);
+            $this->assertFalse($element->hasAttribute('value'));
+        }
     }
 
     public function testLoginAuthenticatesUserAndNormalizesEmail(): void
