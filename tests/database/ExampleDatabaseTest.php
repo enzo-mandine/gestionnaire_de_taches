@@ -14,6 +14,27 @@ final class ExampleDatabaseTest extends CIUnitTestCase
 
     protected $seed = ExampleSeeder::class;
 
+    public function testTestConnectionCannotBeRedirectedByEnvironmentConfiguration(): void
+    {
+        $key = 'database.tests.DSN';
+        $previous = $_ENV[$key] ?? null;
+        $_ENV[$key] = 'MySQLi://127.0.0.1/other_database';
+
+        try {
+            $config = new \Config\Database();
+            $this->assertSame('', $config->tests['DSN']);
+            $this->assertSame('db_test', $config->tests['hostname']);
+            $this->assertSame('tasks_test', $config->tests['database']);
+            $this->assertSame([], $config->tests['failover']);
+        } finally {
+            if ($previous === null) {
+                unset($_ENV[$key]);
+            } else {
+                $_ENV[$key] = $previous;
+            }
+        }
+    }
+
     public function testModelFindAll(): void
     {
         $model = new ExampleModel();

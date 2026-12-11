@@ -29,6 +29,23 @@ services:
       - dbdata:/var/lib/mysql
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
+  db_test:
+    image: mysql:8.4
+    profiles:
+      - test
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: tasks_test
+      MYSQL_USER: task_test
+      MYSQL_PASSWORD: "${TEST_DB_PASSWORD:-}"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u \"$$MYSQL_USER\" --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
   phpmyadmin:
     image: phpmyadmin
     ports:

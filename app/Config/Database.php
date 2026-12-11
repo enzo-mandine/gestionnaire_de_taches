@@ -204,6 +204,20 @@ class Database extends Config
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
+            $password = env('TEST_DB_PASSWORD');
+            if (! is_string($password) || $password === '') {
+                throw new \RuntimeException('TEST_DB_PASSWORD must be set to run database tests.');
+            }
+
+            $this->tests['DSN'] = '';
+            $this->tests['hostname'] = 'db_test';
+            $this->tests['database'] = 'tasks_test';
+            $this->tests['username'] = 'task_test';
+            $this->tests['password'] = $password;
+            $this->tests['DBDriver'] = 'MySQLi';
+            $this->tests['DBPrefix'] = 'db_';
+            $this->tests['port'] = 3306;
+            $this->tests['failover'] = [];
         }
     }
 }
