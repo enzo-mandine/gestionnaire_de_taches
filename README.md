@@ -1,93 +1,138 @@
-# gestionnaire_de_taches
+# Gestionnaire de tâches
 
-## What is CodeIgniter?
+Application de gestion de tâches personnelles avec un tableau Kanban, développée
+avec [CodeIgniter 4](https://codeigniter.com/), PHP et MySQL.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+## Fonctionnalités
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+- Inscription, connexion et accès aux seules tâches de son compte.
+- Création, modification et suppression des tâches dans des fenêtres modales.
+- Trois colonnes : « À faire », « En cours » et « Terminées ».
+- Priorité obligatoire, avec une couleur par niveau, et échéance facultative.
+- Changement de statut par glisser-déposer, affiché immédiatement pendant son
+  enregistrement. En cas d'erreur, le tableau indique la marche à suivre.
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+Pour modifier une tâche, double-cliquez sur sa carte ou sélectionnez-la au
+clavier puis appuyez sur Entrée. Son statut peut aussi être modifié dans la
+fenêtre de modification, notamment sur mobile.
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+## Prérequis
 
-## Installation & updates
+- Docker et Docker Compose.
+- PHP 8.2 ou supérieur et Composer pour installer les dépendances.
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+L'image Docker utilise PHP 8.4 et MySQL 8.4. La configuration Docker fournie
+est destinée au développement : adaptez les identifiants et les ports avant
+toute exposition sur un réseau non fiable.
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+## Installation et démarrage
 
-## Setup
+À la racine du projet :
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+1. Installez les dépendances, y compris celles nécessaires aux tests :
 
-## Gestion des tâches
+   ```sh
+   composer install
+   ```
 
-Une fois connecté, le tableau permet de créer et consulter ses tâches. Un double-clic
-sur une carte (ou la touche Entrée lorsqu'elle est sélectionnée) permet de la modifier.
-L'icône de corbeille permet de supprimer la tâche après confirmation. Chaque utilisateur
-ne peut accéder qu'à ses propres tâches.
-Pour changer son statut, glissez une carte vers une autre colonne : le déplacement
-s'affiche immédiatement pendant son enregistrement. En cas d'erreur, un message
-indique la marche à suivre. Le statut peut également être modifié au clavier dans
-la modale de modification.
-Une priorité est obligatoire pour chaque tâche. La migration correspondante
-nécessite une base neuve ; elle ne modifie pas les bases déjà migrées.
+2. Créez un fichier `.env` s'il n'existe pas. Il est ignoré par Git ; ne le
+   publiez pas. L'URL par défaut est `http://localhost:8080/` et peut être
+   adaptée avec `app.baseURL` dans ce fichier.
 
-## Docker development
+3. Configurez `HOST_GID` avec un identifiant de groupe disponible dans l'image
+   Docker. Sous Linux, utilisez celui de votre utilisateur :
 
-Build and start the services with the host's group ID so Apache can write to
-CodeIgniter's `writable/` directories in the bind-mounted project:
+   ```sh
+   HOST_GID="$(id -g)" docker compose up -d --build
+   ```
+
+   Sous Windows avec PowerShell, par exemple :
+
+   ```powershell
+   $env:HOST_GID = "1000"
+   docker compose up -d --build
+   ```
+
+   Adaptez cette valeur si le groupe existe déjà dans l'image ou si les
+   permissions des dossiers `writable/` nécessitent un autre identifiant.
+
+4. Appliquez les migrations :
+
+   ```sh
+   docker compose exec app php spark migrate
+   ```
+
+L'application est accessible sur <http://localhost:8080/> et phpMyAdmin sur
+<http://localhost:8081/>. MySQL est accessible sur le port local `3307`. Le
+serveur web doit servir uniquement le dossier `public/`.
+
+> La migration initiale impose une priorité non nulle pour les nouvelles
+> bases. Une base déjà migrée n'est pas modifiée automatiquement : une
+> migration adaptée est nécessaire pour y appliquer cette contrainte.
+
+### Données de démonstration
+
+Pour ajouter des données de démonstration à la **base de l'application** :
 
 ```sh
-HOST_GID="$(id -g)" docker compose up -d --build
+docker compose exec app php spark db:seed TaskSeeder
 ```
 
-Re-run this command after changing the Docker image or the host group ID.
+Cette commande ajoute 50 tâches et crée les utilisateurs manquants parmi les
+identifiants 1 à 10. Les tâches sont réparties entre ces utilisateurs, y compris
+ceux qui existaient déjà. Les comptes créés ont des mots de passe aléatoires ;
+réexécuter la commande ajoute de nouvelles tâches.
 
-## Important Change with index.php
+## Tests
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+Les tests utilisent une base MySQL dédiée dans le service `db_test`, sans port
+publié sur la machine. Elle est distincte de la base de l'application et son
+contenu est perdu à l'arrêt du conteneur.
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+1. Ajoutez un `TEST_DB_PASSWORD` aléatoire et unique au fichier `.env`, sans
+   réutiliser le mot de passe de la base de l'application. Sous PowerShell,
+   cette commande en génère un si la variable n'existe pas :
 
-**Please** read the user guide for a better explanation of how CI4 works!
+   ```powershell
+   if (-not (Select-String -Path .env -Pattern '^\s*TEST_DB_PASSWORD\s*=' -Quiet)) {
+       $bytes = New-Object byte[] 32
+       $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+       try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+       Add-Content -Path .env -Value ("`nTEST_DB_PASSWORD=" + ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant())
+       Remove-Variable bytes, rng
+   }
+   ```
 
-## Repository Management
+2. Démarrez la base de test et attendez qu'elle soit prête :
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+   ```sh
+   docker compose --profile test up -d --wait db_test
+   ```
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+3. Lancez les tests dans le conteneur applicatif :
 
-## Server Requirements
+   ```sh
+   docker compose exec app php vendor/bin/phpunit
+   ```
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+Pour produire les rapports de couverture avec Xdebug :
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+```sh
+docker compose exec app php -d xdebug.mode=coverage vendor/bin/phpunit --coverage-clover build/logs/clover.xml --coverage-html build/logs/html --coverage-php build/logs/coverage.serialized --coverage-text
+```
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+Les rapports sont générés dans `build/logs/`. Xdebug est désactivé par défaut
+dans l'image et activé uniquement pour cette commande.
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+## Structure du projet
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+- `app/Controllers/` : authentification et gestion des tâches.
+- `app/Models/` : accès aux utilisateurs et aux tâches.
+- `app/Database/` : migrations et jeux de données.
+- `app/Views/` : pages, tableau Kanban et modales.
+- `public/` : point d'entrée web, styles et scripts.
+- `tests/` : tests unitaires et fonctionnels.
+
+## Licence
+
+Ce projet est distribué sous la licence indiquée dans [LICENSE](./LICENSE).
