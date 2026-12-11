@@ -7,7 +7,7 @@
     <section class="card border-0 shadow-sm w-100 auth-panel">
         <div class="card-body p-4 p-md-5">
             <a class="d-inline-flex align-items-center gap-2 text-decoration-none text-dark fw-semibold" href="/" aria-label="Gestionnaire de tâches, accueil">
-                <span class="brand-mark" aria-hidden="true">✓</span>
+                <span class="brand-mark d-inline-flex align-items-center justify-content-center rounded-2 text-white fs-5 lh-1" aria-hidden="true">✓</span>
                 <span>Gestionnaire de tâches</span>
             </a>
 

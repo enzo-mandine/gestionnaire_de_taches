@@ -34,8 +34,12 @@ Une fois connecté, le tableau permet de créer et consulter ses tâches. Un dou
 sur une carte (ou la touche Entrée lorsqu'elle est sélectionnée) permet de la modifier.
 L'icône de corbeille permet de supprimer la tâche après confirmation. Chaque utilisateur
 ne peut accéder qu'à ses propres tâches.
-Pour changer son statut, glissez une carte vers une autre colonne. Le statut peut
-également être modifié au clavier dans la modale de modification.
+Pour changer son statut, glissez une carte vers une autre colonne : le déplacement
+s'affiche immédiatement pendant son enregistrement. En cas d'erreur, un message
+indique la marche à suivre. Le statut peut également être modifié au clavier dans
+la modale de modification.
+Une priorité est obligatoire pour chaque tâche. La migration correspondante
+nécessite une base neuve ; elle ne modifie pas les bases déjà migrées.
 
 ## Docker development
 

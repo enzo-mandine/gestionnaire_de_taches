@@ -70,7 +70,7 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame(3, $xpath->query('//section[contains(@class, "kanban-column") and @data-status]')->length);
         $this->assertSame(1, $xpath->query('//form[@id="changeTaskStatusForm" and @method="post"]//input[@name="' . csrf_token() . '"]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="taskMoveSpinner" and @hidden and @aria-hidden="true"]')->length);
-        $this->assertSame(1, $xpath->query('//article[@data-title="Tâche personnelle"]/span[contains(@class, "kanban-card-priority") and contains(., "haute")]')->length);
+        $this->assertSame(1, $xpath->query('//article[@data-title="Tâche personnelle" and @data-priority="haute"]/span[contains(@class, "kanban-card-priority") and contains(@class, "bg-danger-subtle") and contains(., "haute")]')->length);
         $this->assertSame(1, $xpath->query('//article//button[@data-bs-target="#deleteTaskModal" and @aria-label]/*[local-name()="svg"]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="editTaskModal"]//form[@method="post"]//input[@name="' . csrf_token() . '"]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="deleteTaskModal"]//form[@method="post"]//input[@name="' . csrf_token() . '"]')->length);
@@ -130,9 +130,9 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame(1, $xpath->query('//section[@aria-labelledby="column-in_progress"]//div[contains(@class, "kanban-empty") and not(@hidden)]')->length);
         $this->assertSame(1, $xpath->query('//section[@aria-labelledby="column-pending"]//div[contains(@class, "kanban-empty") and @hidden]')->length);
         $this->assertSame(1, $xpath->query('//section[@aria-labelledby="column-pending"]//span[contains(@class, "kanban-count") and normalize-space()="2"]')->length);
-        $this->assertSame(1, $xpath->query('//article[@data-title="Première tâche"]/span[contains(@class, "kanban-card-priority") and contains(., "basse")]')->length);
-        $this->assertSame(1, $xpath->query('//article[@data-title="Deuxième tâche"]/span[contains(@class, "kanban-card-priority") and contains(., "moyenne")]')->length);
-        $this->assertSame(1, $xpath->query('//article[@data-title="Tâche terminée"]/span[contains(@class, "kanban-card-priority") and contains(., "haute")]')->length);
+        $this->assertSame(1, $xpath->query('//article[@data-title="Première tâche" and @data-priority="basse"]/span[contains(@class, "kanban-card-priority") and contains(@class, "bg-success-subtle") and contains(., "basse")]')->length);
+        $this->assertSame(1, $xpath->query('//article[@data-title="Deuxième tâche" and @data-priority="moyenne"]/span[contains(@class, "kanban-card-priority") and contains(@class, "bg-warning-subtle") and contains(., "moyenne")]')->length);
+        $this->assertSame(1, $xpath->query('//article[@data-title="Tâche terminée" and @data-priority="haute"]/span[contains(@class, "kanban-card-priority") and contains(@class, "bg-danger-subtle") and contains(., "haute")]')->length);
     }
 
     public function testTaskWithoutDueDateDisplaysItsTitleAndPriority(): void
