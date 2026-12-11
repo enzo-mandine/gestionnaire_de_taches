@@ -83,7 +83,7 @@ $priorityClasses = [
                         Aucune tâche dans cette colonne.
                     </div>
                     <?php foreach ($columnTasks as $task): ?>
-                        <?= view('tasks/partials/card', ['task' => $task, 'priorityClasses' => $priorityClasses]) ?>
+                        <?= view('tasks/card', ['task' => $task, 'priorityClasses' => $priorityClasses]) ?>
                     <?php endforeach ?>
                 </div>
             </section>
