@@ -19,7 +19,7 @@
             <?php endif ?>
 
             <form action="/signup" method="post" class="vstack gap-3">
-                <?php csrf_field() ?>
+                <?= csrf_field() ?>
                 <div>
                     <label class="form-label fw-semibold" for="nom">Nom</label>
                     <input

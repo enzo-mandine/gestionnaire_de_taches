@@ -1,10 +1,12 @@
 <?php
 
 use App\Models\UserModel;
+use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * @internal
@@ -176,6 +178,58 @@ final class AuthTest extends CIUnitTestCase
 
         $response->assertSessionHas('error');
         $this->assertStringContainsString('Trop de tentatives', $_SESSION['error']);
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    #[DataProvider('provideAuthPostsWithoutCsrfToken')]
+    public function testAuthPostsWithoutCsrfTokenAreRejected(string $path, array $data): void
+    {
+        $this->createUser('csrf@example.com', 'StrongPassword123');
+
+        try {
+            $this->post($path, $data);
+            $this->fail('Une requête sans jeton CSRF doit être rejetée.');
+        } catch (SecurityException $exception) {
+            $this->assertSame(403, $exception->getCode());
+        }
+
+        $this->assertArrayNotHasKey('user', $_SESSION ?? []);
+        $this->assertNull((new UserModel())->findByEmail('new-csrf@example.com'));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function provideAuthPostsWithoutCsrfToken(): iterable
+    {
+        yield 'login' => ['login', [
+            'email'    => 'csrf@example.com',
+            'password' => 'StrongPassword123',
+        ]];
+
+        yield 'signup' => ['signup', [
+            'nom'                   => 'Alice Example',
+            'email'                 => 'new-csrf@example.com',
+            'password'              => 'StrongPassword123',
+            'password_confirmation' => 'StrongPassword123',
+        ]];
+
+        yield 'logout' => ['logout', []];
+    }
+
+    public function testLoginAndSignupFormsContainTheCsrfToken(): void
+    {
+        foreach (['login', 'signup'] as $path) {
+            $page = $this->get($path);
+            $page->assertOK();
+            $this->assertStringContainsString(
+                'name="' . csrf_token() . '"',
+                $page->getBody(),
+                "Le formulaire {$path} doit contenir le jeton CSRF.",
+            );
+        }
     }
 
     private function createUser(string $email, string $password): void
