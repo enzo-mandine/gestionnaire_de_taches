@@ -95,7 +95,7 @@ class Tasks extends BaseController
         $data = ['status' => (string) $this->request->getPost('status')];
 
         if (! $this->validateData($data, ['status' => $this->statusRule()])) {
-            return redirect()->to('/tasks')->with('error', 'Le statut de la tâche est invalide.');
+            return $this->statusChangeResponse('Le statut de la tâche est invalide.', 422);
         }
 
         $user = session()->get('user');
@@ -104,10 +104,23 @@ class Tasks extends BaseController
             ->update($id, $data);
 
         if (! $updated) {
-            return redirect()->to('/tasks')->with('error', "Le statut de la tâche n'a pas pu être modifié.");
+            return $this->statusChangeResponse("Le statut de la tâche n'a pas pu être modifié.", 500);
         }
 
-        return redirect()->to('/tasks')->with('success', 'Le statut de la tâche a été modifié.');
+        return $this->statusChangeResponse('Le statut de la tâche a été modifié.');
+    }
+
+    private function statusChangeResponse(string $message, int $statusCode = 200)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response->setStatusCode($statusCode)->setJSON([
+                'success' => $statusCode === 200,
+                'message' => $message,
+                'csrfHash' => csrf_hash(),
+            ]);
+        }
+
+        return redirect()->to('/tasks')->with($statusCode === 200 ? 'success' : 'error', $message);
     }
 
     public function delete(int $id)

@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\TaskModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
@@ -71,4 +73,82 @@ final class TaskStatusTest extends CIUnitTestCase
         $this->assertSame('pending', (new TaskModel())->find($id)['status']);
     }
 
+    public function testAjaxStatusChangesReturnFreshCsrfTokens(): void
+    {
+        $user = $this->createUser('alice@example.com');
+        $id = $this->createTask($user['id']);
+        $token = csrf_hash();
+
+        foreach (['in_progress', 'completed'] as $status) {
+            $response = $this->withSession(['user' => $user])
+                ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+                ->post('/tasks/' . $id . '/status', [
+                    csrf_token() => $token,
+                    'status' => $status,
+                ]);
+            $response->assertOK();
+            $result = json_decode($response->getJSON(), true);
+            $this->assertTrue($result['success']);
+            $this->assertNotEmpty($result['csrfHash']);
+            $this->assertNotSame($token, $result['csrfHash']);
+            $this->assertSame(csrf_hash(), $result['csrfHash']);
+            $this->assertSame($status, (new TaskModel())->find($id)['status']);
+            $token = $result['csrfHash'];
+        }
+    }
+
+    public function testAjaxStatusChangeRejectsInvalidStatusWithFreshCsrfToken(): void
+    {
+        $user = $this->createUser('alice@example.com');
+        $id = $this->createTask($user['id']);
+        $token = csrf_hash();
+        $response = $this->withSession(['user' => $user])
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+            ->post('/tasks/' . $id . '/status', [
+                csrf_token() => $token,
+                'status' => 'inconnu',
+            ]);
+
+        $response->assertStatus(422);
+        $result = json_decode($response->getJSON(), true);
+        $this->assertFalse($result['success']);
+        $this->assertNotEmpty($result['message']);
+        $this->assertNotSame($token, $result['csrfHash']);
+        $this->assertSame(csrf_hash(), $result['csrfHash']);
+        $this->assertSame('pending', (new TaskModel())->find($id)['status']);
+    }
+
+    public function testAjaxStatusChangeRequiresCsrfToken(): void
+    {
+        $user = $this->createUser('alice@example.com');
+        $id = $this->createTask($user['id']);
+        try {
+            $this->withSession(['user' => $user])
+                ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+                ->post('/tasks/' . $id . '/status', ['status' => 'completed']);
+            $this->fail('Une requête AJAX sans jeton CSRF doit être rejetée.');
+        } catch (SecurityException $exception) {
+            $this->assertSame(403, $exception->getCode());
+        }
+        $this->assertSame('pending', (new TaskModel())->find($id)['status']);
+    }
+
+    public function testAjaxCannotMoveAnotherUsersTask(): void
+    {
+        $user = $this->createUser('alice@example.com');
+        $otherUser = $this->createUser('bob@example.com');
+        $id = $this->createTask($otherUser['id']);
+        try {
+            $this->withSession(['user' => $user])
+                ->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+                ->post('/tasks/' . $id . '/status', [
+                    csrf_token() => csrf_hash(),
+                    'status' => 'completed',
+                ]);
+            $this->fail("La tâche d'un autre utilisateur doit être introuvable.");
+        } catch (PageNotFoundException $exception) {
+            $this->assertSame(404, $exception->getCode());
+        }
+        $this->assertSame('pending', (new TaskModel())->find($id)['status']);
+    }
 }

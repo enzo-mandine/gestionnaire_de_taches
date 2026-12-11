@@ -42,6 +42,17 @@ $columns = [
         </div>
     </header>
 
+    <div id="taskMoveError" class="alert alert-danger" role="alert" hidden>
+        <span></span>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-2" hidden>Actualiser la page</button>
+    </div>
+    <p id="taskMoveStatus" class="visually-hidden" role="status" aria-live="polite"></p>
+    <div id="taskMoveSpinner" class="position-fixed top-50 start-50 translate-middle z-3 pe-none" aria-hidden="true" hidden>
+        <div class="d-flex align-items-center justify-content-center rounded-circle bg-white bg-opacity-75 shadow-sm p-3">
+            <span class="spinner-border spinner-border-sm text-success"></span>
+        </div>
+    </div>
+
     <section class="kanban-board pb-5" aria-label="Tableau des tâches">
         <?php foreach ($columns as $status => $column): ?>
             <?php $columnTasks = $groupedTasks[$status] ?? []; ?>
@@ -60,12 +71,10 @@ $columns = [
                 </header>
 
                 <div class="kanban-cards">
-                    <?php if ($columnTasks === []): ?>
-                        <div class="kanban-empty text-center text-secondary small">
-                            Aucune tâche dans cette colonne.
-                        </div>
-                    <?php else: ?>
-                        <?php foreach ($columnTasks as $task): ?>
+                    <div class="kanban-empty text-center text-secondary small" <?= $columnTasks === [] ? '' : 'hidden' ?>>
+                        Aucune tâche dans cette colonne.
+                    </div>
+                    <?php foreach ($columnTasks as $task): ?>
                             <article class="kanban-card" tabindex="0" draggable="true"
                                 aria-label="<?= esc($task['title'], 'attr') ?> : double-cliquez ou appuyez sur Entrée pour modifier"
                                 data-update-url="<?= esc(site_url('tasks/' . $task['id'] . '/update'), 'attr') ?>"
@@ -94,13 +103,12 @@ $columns = [
                                     </svg>
                                 </button>
                             </article>
-                        <?php endforeach ?>
-                    <?php endif ?>
+                    <?php endforeach ?>
                 </div>
             </section>
         <?php endforeach ?>
     </section>
-    <form id="changeTaskStatusForm" method="post" hidden>
+    <form id="changeTaskStatusForm" method="post" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" hidden>
         <?= csrf_field() ?>
         <input type="hidden" name="status">
     </form>
