@@ -26,15 +26,6 @@ body {
     line-height: 1;
 }
 
-.task-check {
-    box-sizing: border-box;
-    width: 1.5rem;
-    height: 1.5rem;
-    flex: 0 0 1.5rem;
-    padding: 0;
-    line-height: 1;
-}
-
 .task-page {
     max-width: 1440px;
 }
@@ -52,6 +43,40 @@ body {
     font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
+}
+
+.task-add-button {
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+}
+
+.task-add-icon {
+    position: relative;
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+}
+
+.task-add-icon::before,
+.task-add-icon::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 1px;
+    background: currentColor;
+    content: "";
+    transform: translate(-50%, -50%);
+}
+
+.task-add-icon::before {
+    width: 0.75rem;
+    height: 2px;
+}
+
+.task-add-icon::after {
+    width: 2px;
+    height: 0.75rem;
 }
 
 .kanban-board {
@@ -85,6 +110,12 @@ body {
     border-top-color: #4b9b74;
 }
 
+.kanban-column--drop-target {
+    outline: 2px dashed #198754;
+    outline-offset: -5px;
+    background: #e6f4eb;
+}
+
 .kanban-column-heading {
     min-height: 58px;
     margin-bottom: 1rem;
@@ -110,30 +141,65 @@ body {
 }
 
 .kanban-card {
-    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
     border: 1px solid rgba(27, 55, 45, 0.08);
     border-radius: 10px;
     background: #fff;
     box-shadow: 0 2px 6px rgba(27, 55, 45, 0.045);
     transition: transform 150ms ease, box-shadow 150ms ease;
+    cursor: grab;
+}
+
+.kanban-card--dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.kanban-card-title {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kanban-card-priority {
+    flex: none;
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.35rem;
+    background: #e6ece8;
+    color: #365447;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    text-transform: capitalize;
+}
+
+.kanban-card-due-date {
+    flex: none;
+    white-space: nowrap;
+}
+
+.kanban-card:focus-visible {
+    outline: 2px solid #198754;
+    outline-offset: 2px;
+}
+
+.kanban-delete-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    padding: 0;
 }
 
 .kanban-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 18px rgba(27, 55, 45, 0.1);
-}
-
-.task-detail {
-    padding: 0.25rem 0.5rem;
-    border-radius: 5px;
-    background: #f1f5f2;
-    color: #52635b;
-    font-size: 0.75rem;
-}
-
-.task-created {
-    padding-top: 0.65rem;
-    border-top: 1px solid #edf1ee;
 }
 
 .kanban-empty {
@@ -156,7 +222,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .kanban-card {
+    .kanban-card,
+    .task-add-button {
         transition: none;
     }
 }
