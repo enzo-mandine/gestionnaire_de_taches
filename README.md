@@ -9,6 +9,10 @@ avec [CodeIgniter 4](https://codeigniter.com/), PHP et MySQL.
 - Création, modification et suppression des tâches dans des fenêtres modales.
 - Trois colonnes : « À faire », « En cours » et « Terminées ».
 - Priorité obligatoire, avec une couleur par niveau, et échéance facultative.
+- Recherche dans le titre et la description, et filtre par priorité. Le
+  tableau affiche au plus les 200 tâches les plus récentes ; un message
+  l'indique quand d'autres tâches correspondent, et la recherche permet de
+  les retrouver.
 - Changement de statut par glisser-déposer, affiché immédiatement pendant son
   enregistrement. En cas d'erreur, le tableau indique la marche à suivre.
 

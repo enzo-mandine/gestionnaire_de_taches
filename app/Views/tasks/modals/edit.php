@@ -2,7 +2,7 @@
     data-reopen="<?= $editTask !== null ? 'true' : 'false' ?>">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <form method="post" action="<?= $editTask !== null ? esc(site_url('tasks/' . $editTask['id'] . '/update'), 'attr') : '' ?>">
+            <form method="post" action="<?= $editTask !== null ? esc(site_url('tasks/' . $editTask['id'] . '/update') . ($boardQuery ?? ''), 'attr') : '' ?>">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="editTaskModalLabel">Modifier la tâche</h2>

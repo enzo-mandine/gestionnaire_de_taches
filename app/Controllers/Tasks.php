@@ -7,12 +7,32 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Tasks extends BaseController
 {
+    /** Nombre maximal de tâches affichées sur le tableau (les plus récentes). */
+    public const BOARD_LIMIT = 200;
+
+    private const PRIORITIES = ['basse', 'moyenne', 'haute'];
+
     public function taskBoard(): string
     {
         $user = session()->get('user');
-        $tasks = model(TaskModel::class)
-            ->where('user_id', $user['id'])
-            ->findAll();
+        ['q' => $search, 'priority' => $priority] = $this->boardFilters();
+
+        $taskModel = model(TaskModel::class)->where('user_id', $user['id']);
+        if ($search !== '') {
+            // like() ne neutralise pas les jokers : on les échappe avec '!', le caractère ESCAPE de CodeIgniter.
+            $likeSearch = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+            $taskModel->groupStart()
+                ->like('title', $likeSearch)
+                ->orLike('description', $likeSearch)
+                ->groupEnd();
+        }
+        if ($priority !== '') {
+            $taskModel->where('priority', $priority);
+        }
+
+        $total = $taskModel->countAllResults(false);
+        // Les plus récentes d'abord pour la limite, puis ordre d'origine pour l'affichage.
+        $tasks = array_reverse($taskModel->orderBy('id', 'DESC')->findAll(self::BOARD_LIMIT));
 
         $groupedTasks = [];
         $editTaskId = (int) session()->getFlashdata('openEditTaskModal');
@@ -23,9 +43,19 @@ class Tasks extends BaseController
                 $editTask = $task;
             }
         }
+        // La tâche en erreur peut être hors du tableau (filtre ou limite) : on la charge à part.
+        if ($editTask === null && $editTaskId > 0) {
+            $editTask = model(TaskModel::class)->where('user_id', $user['id'])->find($editTaskId);
+        }
 
         return view('tasks/board', [
             'tasks' => $tasks,
+            'total' => $total,
+            'limit' => self::BOARD_LIMIT,
+            'search' => $search,
+            'priority' => $priority,
+            'filtered' => $search !== '' || $priority !== '',
+            'boardQuery' => $this->boardQuery(),
             'groupedTasks' => $groupedTasks,
             'editTask' => $editTask,
         ]);
@@ -36,7 +66,7 @@ class Tasks extends BaseController
         $data = $this->taskInput();
 
         if (! $this->validateData($data, $this->taskRules())) {
-            return redirect()->to('/tasks')
+            return $this->redirectToBoard()
                 ->withInput()
                 ->with('errors', $this->validator->getErrors())
                 ->with('openCreateTaskModal', true);
@@ -50,13 +80,13 @@ class Tasks extends BaseController
         ]));
 
         if ($created === false) {
-            return redirect()->to('/tasks')
+            return $this->redirectToBoard()
                 ->withInput()
                 ->with('error', "La tâche n'a pas pu être enregistrée.")
                 ->with('openCreateTaskModal', true);
         }
 
-        return redirect()->to('/tasks')->with('success', 'La tâche a été créée.');
+        return $this->redirectToBoard()->with('success', 'La tâche a été créée.');
     }
 
     public function update(int $id)
@@ -68,7 +98,7 @@ class Tasks extends BaseController
         $rules['status'] = $this->statusRule();
 
         if (! $this->validateData($data, $rules)) {
-            return redirect()->to('/tasks')
+            return $this->redirectToBoard()
                 ->withInput()
                 ->with('errors', $this->validator->getErrors())
                 ->with('openEditTaskModal', $id);
@@ -80,13 +110,13 @@ class Tasks extends BaseController
             ->update($id, array_merge($this->taskFields($data), ['status' => $data['status']]));
 
         if (! $updated) {
-            return redirect()->to('/tasks')
+            return $this->redirectToBoard()
                 ->withInput()
                 ->with('error', "La tâche n'a pas pu être modifiée.")
                 ->with('openEditTaskModal', $id);
         }
 
-        return redirect()->to('/tasks')->with('success', 'La tâche a été modifiée.');
+        return $this->redirectToBoard()->with('success', 'La tâche a été modifiée.');
     }
 
     public function changeStatus(int $id)
@@ -120,7 +150,7 @@ class Tasks extends BaseController
             ]);
         }
 
-        return redirect()->to('/tasks')->with($statusCode === 200 ? 'success' : 'error', $message);
+        return $this->redirectToBoard()->with($statusCode === 200 ? 'success' : 'error', $message);
     }
 
     public function delete(int $id)
@@ -130,11 +160,41 @@ class Tasks extends BaseController
         $deleted = model(TaskModel::class)->where('user_id', $user['id'])->delete($id);
 
         if (! $deleted) {
-            return redirect()->to('/tasks')
+            return $this->redirectToBoard()
                 ->with('error', "La tâche n'a pas pu être supprimée.");
         }
 
-        return redirect()->to('/tasks')->with('success', 'La tâche a été supprimée.');
+        return $this->redirectToBoard()->with('success', 'La tâche a été supprimée.');
+    }
+
+    /**
+     * Filtres du tableau lus dans la query string, y compris sur les POST
+     * (les formulaires les y recopient pour revenir au même tableau).
+     *
+     * @return array{q: string, priority: string}
+     */
+    private function boardFilters(): array
+    {
+        $search = $this->request->getGet('q');
+        $priority = $this->request->getGet('priority');
+
+        return [
+            'q' => is_string($search) ? mb_substr(trim($search), 0, 100) : '',
+            'priority' => is_string($priority) && in_array($priority, self::PRIORITIES, true) ? $priority : '',
+        ];
+    }
+
+    /** Query string (avec « ? ») qui reproduit les filtres actifs, ou chaîne vide. */
+    private function boardQuery(): string
+    {
+        $query = http_build_query(array_filter($this->boardFilters(), static fn (string $value): bool => $value !== ''));
+
+        return $query === '' ? '' : '?' . $query;
+    }
+
+    private function redirectToBoard()
+    {
+        return redirect()->to(site_url('tasks') . $this->boardQuery());
     }
 
     private function ownedTask(int $id): array

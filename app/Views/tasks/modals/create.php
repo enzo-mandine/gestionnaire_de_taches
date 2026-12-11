@@ -6,7 +6,7 @@ $showDueDate = $reopenCreate && (old('has_due_date') === '1' || old('due_date', 
     data-reopen="<?= $reopenCreate ? 'true' : 'false' ?>">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <form action="<?= site_url('tasks/create') ?>" method="post">
+            <form action="<?= esc(site_url('tasks/create') . ($boardQuery ?? ''), 'attr') ?>" method="post">
                 <?= csrf_field() ?>
                 <div class="modal-header">
                     <div>

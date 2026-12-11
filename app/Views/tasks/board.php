@@ -45,10 +45,41 @@ $priorityClasses = [
                 </svg>
             </button>
             <span>
-                <?= count($tasks ?? []) ?> tâche<?= count($tasks ?? []) === 1 ? '' : 's' ?> au total
+                <?php $total = (int) ($total ?? count($tasks ?? [])); ?>
+                <?= $total ?> tâche<?= $total === 1 ? '' : 's' ?> <?= ! empty($filtered) ? 'trouvée' . ($total === 1 ? '' : 's') : 'au total' ?>
             </span>
         </div>
     </header>
+
+    <form class="row g-2 align-items-end mb-3" method="get" action="<?= site_url('tasks') ?>" role="search" aria-label="Rechercher des tâches">
+        <div class="col-12 col-md">
+            <label class="form-label small text-secondary mb-1" for="taskSearch">Rechercher</label>
+            <input type="search" class="form-control" id="taskSearch" name="q" maxlength="100"
+                value="<?= esc($search ?? '', 'attr') ?>" placeholder="Titre ou description">
+        </div>
+        <div class="col-8 col-md-3">
+            <label class="form-label small text-secondary mb-1" for="taskPriorityFilter">Priorité</label>
+            <select class="form-select" id="taskPriorityFilter" name="priority">
+                <option value="">Toutes</option>
+                <?php foreach (['basse' => 'Basse', 'moyenne' => 'Moyenne', 'haute' => 'Haute'] as $value => $label): ?>
+                    <option value="<?= esc($value, 'attr') ?>" <?= ($priority ?? '') === $value ? 'selected' : '' ?>><?= esc($label) ?></option>
+                <?php endforeach ?>
+            </select>
+        </div>
+        <div class="col-4 col-md-auto d-flex gap-2">
+            <button class="btn btn-outline-success" type="submit">Filtrer</button>
+            <?php if (! empty($filtered)): ?>
+                <a class="btn btn-link link-secondary" href="<?= site_url('tasks') ?>">Réinitialiser</a>
+            <?php endif ?>
+        </div>
+    </form>
+
+    <?php if (($total ?? 0) > count($tasks ?? [])): ?>
+        <div class="alert alert-info" role="status" id="taskLimitNotice">
+            Affichage limité aux <?= (int) ($limit ?? 0) ?> tâches les plus récentes sur <?= (int) $total ?>.
+            Affinez la recherche pour voir les autres.
+        </div>
+    <?php endif ?>
 
     <div id="taskMoveError" class="alert alert-danger" role="alert" hidden>
         <span></span>
@@ -83,7 +114,7 @@ $priorityClasses = [
                         Aucune tâche dans cette colonne.
                     </div>
                     <?php foreach ($columnTasks as $task): ?>
-                        <?= view('tasks/card', ['task' => $task, 'priorityClasses' => $priorityClasses]) ?>
+                        <?= view('tasks/card', ['task' => $task, 'priorityClasses' => $priorityClasses, 'boardQuery' => $boardQuery ?? '']) ?>
                     <?php endforeach ?>
                 </div>
             </section>
