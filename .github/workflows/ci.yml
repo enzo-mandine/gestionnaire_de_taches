@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      # Mot de passe jetable : la base de test n'existe que le temps du job.
+      TEST_DB_PASSWORD: ci-only-test-password
+
+    services:
+      db_test:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: tasks_test
+          MYSQL_USER: task_test
+          MYSQL_PASSWORD: ci-only-test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, mbstring, mysqli, zip
+          coverage: none
+          tools: composer
+
+      # La configuration de test cible l'hôte « db_test » (voir app/Config/Database.php).
+      - name: Résoudre l'hôte de la base de test
+        run: echo "127.0.0.1 db_test" | sudo tee -a /etc/hosts
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Lancer les tests
+        run: php vendor/bin/phpunit

@@ -120,6 +120,10 @@ contenu est perdu à l'arrêt du conteneur.
    docker compose exec app php vendor/bin/phpunit
    ```
 
+Les mêmes tests sont lancés automatiquement par GitHub Actions
+(`.github/workflows/ci.yml`) à chaque `push` et à chaque pull request, avec
+PHP 8.4 et MySQL 8.4.
+
 Pour produire les rapports de couverture avec Xdebug :
 
 ```sh
