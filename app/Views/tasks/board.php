@@ -33,8 +33,8 @@ $priorityClasses = [
             <p class="text-success fw-semibold text-uppercase small mb-2">Espace de travail</p>
             <h1 class="display-6 fw-bold mb-2">Mes tâches</h1>
             <p class="text-secondary mb-0">Organisez votre travail, une étape à la fois.</p>
-            <p class="text-secondary small mb-0">Double-cliquez sur une carte pour la modifier.</p>
-            <p class="text-secondary small mb-0">Glissez une carte vers une autre colonne pour changer son statut.</p>
+            <p class="text-secondary small mb-0">Pour modifier une tâche, double-cliquez sur sa carte ou sélectionnez-la au clavier puis appuyez sur Entrée.</p>
+            <p class="text-secondary small mb-0">Glissez une carte vers une autre colonne pour changer son statut, ou modifiez-le dans la fenêtre de modification, notamment sur mobile.</p>
         </div>
         <div class="d-inline-flex align-self-start align-self-md-end align-items-center gap-2 p-2 pe-3 border rounded-pill bg-white bg-opacity-75 text-secondary small fw-semibold text-nowrap">
             <button class="btn btn-success rounded-circle p-0 d-inline-flex align-items-center justify-content-center flex-shrink-0 task-add-button"
