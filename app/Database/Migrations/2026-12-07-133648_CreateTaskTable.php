@@ -38,7 +38,7 @@ class CreateTaskTable extends Migration
             'user_id'     => [
                 'type'     => 'INT',
                 'unsigned' => true,
-                'null'     => true,
+                'null'     => false,
             ],
             'created_at'  => [
                 'type' => 'DATETIME',
@@ -56,7 +56,7 @@ class CreateTaskTable extends Migration
             'users',
             'id',
             '',
-            'SET NULL',
+            'CASCADE',
         );
         $this->forge->createTable('tasks');
     }

@@ -70,9 +70,10 @@ L'application est accessible sur <http://localhost:8080/> et phpMyAdmin sur
 <http://localhost:8081/>. MySQL est accessible sur le port local `3307`. Le
 serveur web doit servir uniquement le dossier `public/`.
 
-> La migration initiale impose une priorité non nulle pour les nouvelles
-> bases. Une base déjà migrée n'est pas modifiée automatiquement : une
-> migration adaptée est nécessaire pour y appliquer cette contrainte.
+> La migration initiale impose une priorité et un propriétaire pour chaque
+> tâche. La suppression d'un utilisateur supprime ses tâches. Une base déjà
+> migrée n'est pas modifiée automatiquement : une migration adaptée est
+> nécessaire pour y appliquer ces contraintes.
 
 ### Données de démonstration
 
