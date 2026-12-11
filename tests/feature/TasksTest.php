@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\TaskModel;
-use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Security\Exceptions\SecurityException;
@@ -9,6 +8,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\TaskTestFixtures;
 
 /**
  * @internal
@@ -17,6 +17,7 @@ final class TasksTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use FeatureTestTrait;
+    use TaskTestFixtures;
 
     protected $namespace = 'App';
 
@@ -309,57 +310,6 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame(1, $xpath->query('//section[@aria-labelledby="column-in_progress"]//article//h3[text()="Tâche modifiée"]')->length);
     }
 
-    #[DataProvider('validStatuses')]
-    public function testMovingTaskChangesOnlyItsStatus(string $status): void
-    {
-        $user = $this->createUser('alice@example.com');
-        $id = $this->createTask($user['id']);
-        $response = $this->withSession(['user' => $user])->post('/tasks/' . $id . '/status', [
-            csrf_token() => csrf_hash(),
-            'status' => $status,
-            'title' => 'Ne pas modifier',
-        ]);
-
-        $response->assertRedirectTo('/tasks');
-        $response->assertSessionHas('success');
-        $task = (new TaskModel())->find($id);
-        $this->assertSame($status, $task['status']);
-        $this->assertSame('Tâche initiale', $task['title']);
-        $this->assertSame('Description initiale', $task['description']);
-        $this->assertSame('haute', $task['priority']);
-        $this->assertSame('2026-12-10', $task['due_date']);
-        $this->assertSame((int) $user['id'], (int) $task['user_id']);
-
-        $page = $this->withSession($_SESSION)->get('/tasks');
-        $html = new DOMDocument();
-        $this->assertTrue(@$html->loadHTML($page->getBody()));
-        $xpath = new DOMXPath($html);
-        $this->assertSame(1, $xpath->query('//section[@data-status="' . $status . '"]//article[@data-title="Tâche initiale"]')->length);
-    }
-
-    public static function validStatuses(): array
-    {
-        return [
-            'pending' => ['pending'],
-            'in progress' => ['in_progress'],
-            'completed' => ['completed'],
-        ];
-    }
-
-    public function testMovingTaskRejectsInvalidStatus(): void
-    {
-        $user = $this->createUser('alice@example.com');
-        $id = $this->createTask($user['id']);
-        $response = $this->withSession(['user' => $user])->post('/tasks/' . $id . '/status', [
-            csrf_token() => csrf_hash(),
-            'status' => 'inconnu',
-        ]);
-
-        $response->assertRedirectTo('/tasks');
-        $response->assertSessionHas('error');
-        $this->assertSame('pending', (new TaskModel())->find($id)['status']);
-    }
-
     public function testInvalidUpdateKeepsExistingTaskAndRestoresForm(): void
     {
         $user = $this->createUser('alice@example.com');
@@ -536,26 +486,4 @@ final class TasksTest extends CIUnitTestCase
         ];
     }
 
-    private function createTask(int $userId): int
-    {
-        return (int) (new TaskModel())->insert([
-            'user_id' => $userId,
-            'title' => 'Tâche initiale',
-            'description' => 'Description initiale',
-            'status' => 'pending',
-            'priority' => 'haute',
-            'due_date' => '2026-12-10',
-        ]);
-    }
-
-    private function createUser(string $email): array
-    {
-        $id = (new UserModel())->insert([
-            'nom' => 'Test User',
-            'email' => $email,
-            'password_hash' => password_hash('StrongPassword123', PASSWORD_DEFAULT),
-        ]);
-
-        return ['id' => $id, 'nom' => 'Test User', 'email' => $email];
-    }
 }
