@@ -31,8 +31,8 @@ $showDueDate = $reopenCreate && (old('has_due_date') === '1' || old('due_date', 
                     <div class="row g-3">
                         <div class="col-12">
                             <label for="taskPriority" class="form-label">Priorité</label>
-                            <select class="form-select" id="taskPriority" name="priority">
-                                <option value="">Aucune</option>
+                            <select class="form-select" id="taskPriority" name="priority" required>
+                                <option value="">Choisir une priorité</option>
                                 <option value="basse" <?= $reopenCreate && old('priority') === 'basse' ? 'selected' : '' ?>>Basse</option>
                                 <option value="moyenne" <?= $reopenCreate && old('priority') === 'moyenne' ? 'selected' : '' ?>>Moyenne</option>
                                 <option value="haute" <?= $reopenCreate && old('priority') === 'haute' ? 'selected' : '' ?>>Haute</option>

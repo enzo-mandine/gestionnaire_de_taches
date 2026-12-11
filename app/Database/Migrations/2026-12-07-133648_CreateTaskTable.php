@@ -29,7 +29,7 @@ class CreateTaskTable extends Migration
             'priority'    => [
                 'type'       => 'VARCHAR',
                 'constraint' => 20,
-                'null'       => true,
+                'null'       => false,
             ],
             'due_date'    => [
                 'type' => 'DATE',

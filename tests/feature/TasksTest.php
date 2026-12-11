@@ -2,6 +2,7 @@
 
 use App\Models\TaskModel;
 use App\Models\UserModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Security\Exceptions\SecurityException;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -38,6 +39,7 @@ final class TasksTest extends CIUnitTestCase
             'title' => 'Tâche privée de Bob',
             'description' => '',
             'status' => 'pending',
+            'priority' => 'basse',
             'user_id' => $otherUser['id'],
         ]);
 
@@ -54,7 +56,8 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//form[@method="post" and contains(@action, "tasks/create")]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//input[@name="title" and @required]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//textarea[@name="description"]')->length);
-        $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//select[@name="priority"]')->length);
+        $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//select[@name="priority" and @required]/option[@value=""]')->length);
+        $this->assertSame(1, $xpath->query('//div[@id="editTaskModal"]//select[@name="priority" and @required]/option[@value=""]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="createTaskModal"]//input[@name="due_date"]')->length);
         $this->assertSame(1, $xpath->query('//input[@name="has_due_date" and not(@checked) and @aria-controls="taskDueDateFields"]')->length);
         $this->assertSame(1, $xpath->query('//div[@id="taskDueDateFields" and @hidden]//input[@name="due_date" and @disabled]')->length);
@@ -109,7 +112,7 @@ final class TasksTest extends CIUnitTestCase
         foreach ([
             ['title' => 'Première tâche', 'status' => 'pending', 'priority' => 'basse'],
             ['title' => 'Deuxième tâche', 'status' => 'pending', 'priority' => 'moyenne'],
-            ['title' => 'Tâche terminée', 'status' => 'completed'],
+            ['title' => 'Tâche terminée', 'status' => 'completed', 'priority' => 'haute'],
         ] as $task) {
             $tasks->insert($task + ['description' => '', 'user_id' => $user['id']]);
         }
@@ -126,7 +129,7 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame(1, $xpath->query('//section[@aria-labelledby="column-pending"]//span[contains(@class, "kanban-count") and normalize-space()="2"]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-title="Première tâche"]/span[contains(@class, "kanban-card-priority") and contains(., "basse")]')->length);
         $this->assertSame(1, $xpath->query('//article[@data-title="Deuxième tâche"]/span[contains(@class, "kanban-card-priority") and contains(., "moyenne")]')->length);
-        $this->assertSame(0, $xpath->query('//article[@data-title="Tâche terminée"]/span[contains(@class, "kanban-card-priority")]')->length);
+        $this->assertSame(1, $xpath->query('//article[@data-title="Tâche terminée"]/span[contains(@class, "kanban-card-priority") and contains(., "haute")]')->length);
     }
 
     public function testTaskWithoutDueDateDisplaysItsTitleAndPriority(): void
@@ -153,14 +156,38 @@ final class TasksTest extends CIUnitTestCase
             csrf_token() => csrf_hash(),
             'title' => 'Tâche simple',
             'description' => '',
-            'priority' => '',
+            'priority' => 'moyenne',
         ]);
 
         $response->assertRedirectTo('/tasks');
         $task = (new TaskModel())->where('user_id', $user['id'])->first();
         $this->assertNotNull($task);
-        $this->assertNull($task['priority']);
+        $this->assertSame('moyenne', $task['priority']);
         $this->assertNull($task['due_date']);
+    }
+
+    public function testDatabaseRejectsNullPriority(): void
+    {
+        $user = $this->createUser('alice@example.com');
+
+        $this->expectException(DatabaseException::class);
+        $this->db->table('tasks')->insert([
+            'title' => 'Tâche sans priorité',
+            'description' => '',
+            'priority' => null,
+            'user_id' => $user['id'],
+        ]);
+    }
+
+    public function testTaskSeederAssignsValidPriorities(): void
+    {
+        $this->seed(\App\Database\Seeds\TaskSeeder::class);
+        $tasks = (new TaskModel())->findAll();
+
+        $this->assertCount(50, $tasks);
+        foreach ($tasks as $task) {
+            $this->assertContains($task['priority'], ['basse', 'moyenne', 'haute']);
+        }
     }
 
     #[DataProvider('invalidTasks')]
@@ -206,6 +233,7 @@ final class TasksTest extends CIUnitTestCase
             'blank title' => [['title' => '   '], 'title'],
             'long title' => [['title' => str_repeat('a', 256)], 'title'],
             'invalid priority' => [['priority' => 'urgente'], 'priority'],
+            'empty priority' => [['priority' => ''], 'priority'],
             'invalid date' => [['due_date' => '2026-02-30'], 'due_date'],
             'enabled empty date' => [['title' => '', 'due_date' => ''], 'title'],
         ];
@@ -365,6 +393,25 @@ final class TasksTest extends CIUnitTestCase
         $this->assertSame('Titre conservé "A&B"', $xpath->query('//div[@id="editTaskModal"]//input[@name="title"]')->item(0)->getAttribute('value'));
         $this->assertSame('Description conservée', $xpath->query('//div[@id="editTaskModal"]//textarea[@name="description"]')->item(0)->textContent);
         $this->assertSame('', $xpath->query('//div[@id="createTaskModal"]//input[@name="title"]')->item(0)->getAttribute('value'));
+    }
+
+    public function testUpdateWithoutPriorityIsRejected(): void
+    {
+        $user = $this->createUser('alice@example.com');
+        $id = $this->createTask($user['id']);
+        $response = $this->withSession(['user' => $user])->post('/tasks/' . $id . '/update', [
+            csrf_token() => csrf_hash(),
+            'title' => 'Titre modifié',
+            'description' => '',
+            'status' => 'pending',
+        ]);
+
+        $response->assertRedirectTo('/tasks');
+        $response->assertSessionHas('openEditTaskModal', $id);
+        $this->assertArrayHasKey('priority', $_SESSION['errors']);
+        $task = (new TaskModel())->find($id);
+        $this->assertSame('Tâche initiale', $task['title']);
+        $this->assertSame('haute', $task['priority']);
     }
 
     public function testTaskDeletionRequiresConfirmationAndRemovesTask(): void

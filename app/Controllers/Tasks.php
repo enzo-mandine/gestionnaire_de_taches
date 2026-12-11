@@ -151,7 +151,7 @@ class Tasks extends BaseController
         return [
             'title' => ['label' => 'Titre', 'rules' => 'required|max_length[255]'],
             'description' => ['label' => 'Description', 'rules' => 'permit_empty'],
-            'priority' => ['label' => 'Priorité', 'rules' => 'permit_empty|in_list[basse,moyenne,haute]'],
+            'priority' => ['label' => 'Priorité', 'rules' => 'required|in_list[basse,moyenne,haute]'],
             'due_date' => ['label' => 'Échéance', 'rules' => 'permit_empty|valid_date[Y-m-d]'],
         ];
     }
@@ -166,7 +166,7 @@ class Tasks extends BaseController
         return [
             'title' => $data['title'],
             'description' => $data['description'],
-            'priority' => $data['priority'] !== '' ? $data['priority'] : null,
+            'priority' => $data['priority'],
             'due_date' => $data['due_date'] !== '' ? $data['due_date'] : null,
         ];
     }

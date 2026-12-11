@@ -32,6 +32,7 @@ class TaskSeeder extends Seeder
                 'title' => $faker->sentence(6, true),
                 'description' => $faker->paragraph(3, true),
                 'status' => $faker->randomElement(['pending', 'in_progress', 'completed']),
+                'priority' => $faker->randomElement(['basse', 'moyenne', 'haute']),
                 'created_at' => $now,
                 'updated_at' => $now,
                 'user_id' => $faker->randomElement($userIds),

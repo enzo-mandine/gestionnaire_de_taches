@@ -32,9 +32,9 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="editTaskPriority">Priorité</label>
-                        <?php $currentPriority = $editTask !== null ? old('priority', $editTask['priority'] ?? '', false) : ''; ?>
-                        <select class="form-select" id="editTaskPriority" name="priority">
-                            <?php foreach (['' => 'Aucune', 'basse' => 'Basse', 'moyenne' => 'Moyenne', 'haute' => 'Haute'] as $value => $label): ?>
+                        <?php $currentPriority = $editTask !== null ? old('priority', $editTask['priority'], false) : ''; ?>
+                        <select class="form-select" id="editTaskPriority" name="priority" required>
+                            <?php foreach (['' => 'Choisir une priorité', 'basse' => 'Basse', 'moyenne' => 'Moyenne', 'haute' => 'Haute'] as $value => $label): ?>
                                 <option value="<?= esc($value, 'attr') ?>" <?= $currentPriority === $value ? 'selected' : '' ?>><?= esc($label) ?></option>
                             <?php endforeach ?>
                         </select>
